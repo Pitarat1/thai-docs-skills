@@ -514,9 +514,13 @@ class DocxRenderer:
         self._run(p, f"  {m.doc_no}\t", underline="dotted")
         self._run(p, "วันที่", size=s.memo_label_pt, bold=True)
         self._run(p, f"  {m.date}\t", underline="dotted")
-        p = self._par(tabs=[(W, WD_TAB_ALIGNMENT.RIGHT, dot)])
+        # เรื่อง: บรรทัดที่ ๒ ขึ้นไปเยื้องให้ตรงกับต้นชื่อเรื่องบรรทัดแรก (hanging) และกระจายแบบไทย
+        # ให้เส้นประของทุกบรรทัดยาวถึงขอบขวาเท่ากัน (บรรทัดสุดท้ายใช้แท็บขวาที่ขอบ)
+        hang = s.memo_subject_hang_cm   # ค่าคงที่ (ตัววัดความกว้างอักษรประมาณ "เรื่อง" ตัวหนา ๒๐ พอยท์กว้างเกินจริง)
+        p = self._par(align=DIST, left=hang, hanging=hang,
+                      tabs=[(hang, WD_TAB_ALIGNMENT.LEFT, dot), (W, WD_TAB_ALIGNMENT.RIGHT, dot)])
         self._run(p, "เรื่อง", size=s.memo_label_pt, bold=True)
-        self._run(p, f"  {m.subject}\t", underline="dotted")
+        self._run(p, f"\t{m.subject}\t", underline="dotted")
 
         self._labelled(m.salutation, m.to, hang_cm=s.salutation_hang_cm, before=s.block_before_pt)  # คำขึ้นต้น + Before ๖
         if m.sections:
