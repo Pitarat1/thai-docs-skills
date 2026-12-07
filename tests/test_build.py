@@ -258,13 +258,13 @@ def test_manifests():
     assert plug["name"] == "thai-docs" and plug["source"] == "./plugins/thai-docs"
     p = json.loads((ROOT / "plugins" / "thai-docs" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
     assert p["name"] == "thai-docs" and p["description"]
-    assert p["version"] == "0.2.0" and m["metadata"]["version"] == "0.2.0" and plug["version"] == "0.2.0"
+    assert p["version"] == "0.2.1" and m["metadata"]["version"] == "0.2.1" and plug["version"] == "0.2.1"
     assert "หนังสือราชการ" in p["description"] and "หนังสือราชการ" in plug["description"]
 
 
 def test_version_matches_pyproject():
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert re.search(r'^version = "0\.2\.0"$', text, flags=re.M)
+    assert re.search(r'^version = "0\.2\.1"$', text, flags=re.M)
 
 
 def test_release_attaches_all_zips():
