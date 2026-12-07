@@ -31,7 +31,8 @@ Level = Literal["error", "warning", "info"]
 
 ALL_CODES: tuple[str, ...] = (
     # ร่าง (check_document)
-    "PLACEHOLDER", "INFORMAL_WORD", "DATE_FORMAT", "DATE_BE", "DATE_DAY_BLANK", "SUBJECT_LONG",
+    "PLACEHOLDER", "INFORMAL_WORD", "WORD_CHOICE", "FORBIDDEN_WORD", "DATE_FORMAT", "DATE_BE",
+    "DATE_DAY_BLANK", "SUBJECT_LONG",
     "SIGNER_PAREN", "DOC_NO", "MEMO_PROPOSAL", "MEMO_PHONE", "BODY_CAUSE", "BODY_PURPOSE",
     "BODY_CONCLUSION", "BODY_OPENING", "SALUTATION_PAIR", "SALUTATION_RANK", "REF_LATEST", "OWNER_UNIT",
     "STAMP_NOTIFY_ONLY", "STAMP_CONCLUSION", "STAMP_SCOPE", "STAMP_FORWARDED_IGNORED", "ORDER_NO", "ORDER_EFFECTIVE",
@@ -92,7 +93,59 @@ _PARA_MAX_CHARS = 900                                    # ≈ ๑๐ บรร�
 
 INFORMAL = {"ครับ": "ภาษาพูด", "ค่ะ": "ภาษาพูด", "นะคะ": "ภาษาพูด", "เยอะ": "ใช้ 'จำนวนมาก'",
             "ได้มั้ย": "ภาษาพูด", "อยากจะ": "ใช้ 'มีความประสงค์จะ'", "ช่วย": "ใช้ 'ขอความอนุเคราะห์'",
-            "เลยขอ": "ภาษาพูด"}
+            "เลยขอ": "ภาษาพูด",
+            # เพิ่มจากตารางคำควรใช้/ไม่ควรใช้ ในคู่มือการเขียนหนังสือราชการของส่วนราชการ
+            "อะไร": "ใช้ 'สิ่งใด' หรือ 'อันใด'", "ได้ไหม": "ใช้ 'ได้หรือไม่'", "ทำไม": "ใช้ 'เหตุใด'",
+            "เดี๋ยวนี้": "ใช้ 'ขณะนี้'", "บอก": "ใช้ 'แจ้ง'", "ตรวจดู": "ใช้ 'ตรวจสอบ'",
+            "หนุนหลัง": "ใช้ 'สนับสนุน'", "ติดต่อไปยัง": "ใช้ 'ประสานงานไปยัง'"}
+
+# คำที่เลือกใช้ได้ตามรสนิยมของผู้ร่าง — รายงานเป็นข้อสังเกตเท่านั้น
+WORD_CHOICE = {"เวลานี้": "'ขณะนี้' เป็นภาษาเขียนมากกว่า",
+               "ถ้า": "'หาก' เป็นภาษาเขียนมากกว่า",
+               "จัก": "'จะ' ใช้ได้ทั่วไป ส่วน 'จัก' เป็นภาษาโบราณ",
+               "กอปร": "'ประกอบ' เป็นภาษาปัจจุบัน ส่วน 'กอปร' เป็นภาษาโบราณ",
+               "ใคร่ขอ": "ใช้ 'ขอ' หรือ 'มีความประสงค์จะขอ'",
+               "เรื่องนั้น": "ใช้ 'เรื่องดังกล่าว'",
+               "เหมือนกัน": "ใช้ 'เช่นเดียวกัน'",
+               "ขอเชิญมา": "คำนึงถึงผู้รับเป็นสำคัญ ผู้รับย่อมเป็นฝ่ายเดินทางไป จึงใช้ 'ขอเชิญไป'"}
+
+# คำที่ไม่ควรใช้ มีที่มาชัดเจน (มติคณะรัฐมนตรี / ซ้ำความหมาย / สะกดผิด)
+FORBIDDEN = {"ฯพณฯ": ("งดใช้ 'ฯพณฯ' นำหน้าชื่อหรือตำแหน่ง เว้นแต่กรณีพิเศษเกี่ยวกับการต่างประเทศ",
+                      "มติคณะรัฐมนตรี ๓๐ สิงหาคม ๒๕๕๗"),
+             "อาทิเช่น": ("'อาทิ' กับ 'เช่น' มีความหมายเดียวกัน ใช้คำใดคำหนึ่ง "
+                          "('อาทิ' ยกเฉพาะที่สำคัญ ไม่ต้องมี ฯลฯ; 'เช่น' ลงท้ายด้วย ฯลฯ หรือ เป็นต้น)", ""),
+             "ทดลองจ่าย": ("สะกดผิด คำที่ถูกคือ 'ทดรองจ่าย'", "")}
+
+# "คุณ" เป็นคำนำหน้าของสุภาพสตรีที่ได้รับพระราชทานเครื่องราชอิสริยาภรณ์ฝ่ายใน
+# จึงไม่ใช้นำหน้าชื่อผู้รับทั่วไป (ตรวจเฉพาะช่องผู้รับ)
+_KHUN_RE = re.compile(r"^\s*คุณ\s*[ก-ฮ]")
+
+_segmenter = None
+
+
+def _word_hits(text: str, vocab) -> list[str]:
+    """คำใน vocab ที่ปรากฏใน text โดยหัวและท้ายตรงกับรอยต่อคำ
+
+    ภาษาไทยเขียนติดกัน การค้นด้วย substring เปล่า ๆ จะชนคำอื่น (เช่น 'เงิน' ใน 'เงินอุดหนุน')
+    จึงตัดคำก่อนแล้วรับเฉพาะที่ตรงรอยต่อ ตัดคำด้วยพจนานุกรมอย่างเดียวเพื่อความเร็ว
+    """
+    global _segmenter
+    cand = [w for w in vocab if w in text]
+    if not cand:
+        return []
+    if _segmenter is None:
+        from ..wordcut import Segmenter
+        _segmenter = Segmenter(use_khammoon=False)
+    edges = _segmenter.boundaries(text) | {0, len(text)}
+    hits = []
+    for w in cand:
+        i = text.find(w)
+        while i >= 0:
+            if i in edges and i + len(w) in edges:
+                hits.append(w)
+                break
+            i = text.find(w, i + 1)
+    return hits
 
 
 def _check_writing(f: list[Finding], body, salutation: str = "เรียน"):
@@ -196,9 +249,19 @@ def check_document(doc: AnyDoc, spec: LayoutSpec = DEFAULT_SPEC) -> list[Finding
         f += text_quality(t, where)
         for ph in find_placeholders(t):
             f.append(Finding("warning", "PLACEHOLDER", f"ยังไม่ได้กรอก {ph}", where))
-        for w, why in INFORMAL.items():
-            if re.search(rf"(?<![ก-๙]){w}(?![ก-๙])", t):
-                f.append(Finding("warning", "INFORMAL_WORD", f"พบคำ '{w}' — {why}" + _CUSTOM, where))
+        for w in _word_hits(t, INFORMAL):
+            f.append(Finding("warning", "INFORMAL_WORD", f"พบคำ '{w}' — {INFORMAL[w]}" + _CUSTOM, where))
+        for w in _word_hits(t, WORD_CHOICE):
+            f.append(Finding("info", "WORD_CHOICE", f"พบคำ '{w}' — {WORD_CHOICE[w]}" + _CUSTOM, where))
+        for w, (why, ref) in FORBIDDEN.items():
+            if w in t:
+                f.append(Finding("warning", "FORBIDDEN_WORD", f"พบคำ '{w}' — {why}", where, ref))
+
+    to = (getattr(doc, "to", "") or "").strip()
+    if _KHUN_RE.match(to):
+        f.append(Finding("warning", "FORBIDDEN_WORD",
+                         "'คุณ' เป็นคำนำหน้าของสุภาพสตรีที่ได้รับพระราชทานเครื่องราชอิสริยาภรณ์ฝ่ายใน "
+                         "ไม่ใช้นำหน้าชื่อผู้รับทั่วไป — ใช้ตำแหน่ง หรือ 'นาย/นาง/นางสาว'", "to", "ภาคผนวก ๒"))
 
     if not isinstance(doc, MinutesDoc):
         _check_date(f, getattr(doc, "date", ""), _ref(_DATE_REF, doc))
@@ -251,7 +314,8 @@ def check_document(doc: AnyDoc, spec: LayoutSpec = DEFAULT_SPEC) -> list[Finding
                                  f"คำขึ้นต้น '{doc.salutation}' ไม่อยู่ในตารางของเครื่องมือ จึงตรวจคู่กับคำลงท้าย "
                                  f"'{doc.closing}' ไม่ได้ — ตรวจกับภาคผนวก ๒", "salutation", "ภาคผนวก ๒"))
         exp_sal, _ = salutations.suggest(doc.to)
-        if known and exp_sal != doc.salutation:
+        # ตารางตำแหน่งเลือกได้เฉพาะ "เรียน"/"กราบเรียน" — "นมัสการ" ผู้ร่างกำหนดเองตามสมณศักดิ์
+        if known and doc.salutation in salutations.AUTO_SALUTATIONS and exp_sal != doc.salutation:
             f.append(Finding("warning", "SALUTATION_RANK", f"ผู้รับ '{doc.to}' ควรใช้คำขึ้นต้น '{exp_sal}'",
                              "salutation", "ภาคผนวก ๒"))
         if len(doc.references) > 1:

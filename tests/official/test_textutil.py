@@ -58,8 +58,14 @@ def test_merge_list_lines():
 def test_salutations():
     assert salutations.suggest("นายกรัฐมนตรี") == ("กราบเรียน", "ขอแสดงความนับถืออย่างยิ่ง")
     assert salutations.suggest("อธิบดี") == ("เรียน", "ขอแสดงความนับถือ")
+    assert salutations.suggest("อัยการสูงสุด") == ("กราบเรียน", "ขอแสดงความนับถืออย่างยิ่ง")
+    assert salutations.suggest("ประธานกรรมการการเลือกตั้ง") == ("กราบเรียน", "ขอแสดงความนับถืออย่างยิ่ง")
     assert salutations.pair_ok("เรียน", "ขอแสดงความนับถือ")
     assert not salutations.pair_ok("กราบเรียน", "ขอแสดงความนับถือ")
+    # พระภิกษุ (ภาคผนวก ๒ ข้อ ๒.๓–๒.๕)
+    assert salutations.pair_ok("นมัสการ", "ขอนมัสการด้วยความเคารพ")
+    assert salutations.pair_ok("นมัสการ", "ขอนมัสการด้วยความเคารพอย่างยิ่ง")
+    assert not salutations.pair_ok("นมัสการ", "ขอแสดงความนับถือ")
 
 
 def test_core_modules_import_without_pydantic():

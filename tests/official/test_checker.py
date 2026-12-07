@@ -81,6 +81,9 @@ CASES = {
     "CERT_OPENING": ("certificate", {"body": ["นายตัวอย่าง เป็นข้าราชการ"]}, ("certificate", {})),
     "MIN_AGENDA": ("minutes", {"agenda": []}, ("minutes", {})),
     "MIN_RESOLUTION": ("minutes", {"agenda.0.resolution": "[ระบุมติที่ประชุม]"}, ("minutes", {})),
+    "INFORMAL_WORD": ("memo", {"body.purpose": ["ขอบอกให้ทราบ"]}, ("memo", {})),
+    "WORD_CHOICE": ("memo", {"body.purpose": ["ถ้าเห็นชอบโปรดแจ้งกลับ"]}, ("memo", {})),
+    "FORBIDDEN_WORD": ("external_letter", {"to": "คุณตัวอย่าง ตัวอย่าง"}, ("external_letter", {})),
     "TEXT_PUA": ("memo", {"subject": "ขออนุมัติ"}, ("memo", {})),
     "TEXT_SARA_AM": ("memo", {"subject": "ขอทํา"}, ("memo", {"subject": "ขอทำ"})),
     "TEXT_MIXED_DIGITS": ("memo", {"subject": "ปี ๒๕6๙"}, ("memo", {"subject": "ปี ๒๕๖๙"})),
@@ -122,11 +125,24 @@ def test_error_levels():
 
 
 def test_unknown_salutation_is_warning_not_error():
-    d = mk("external_letter", to="พระครูตัวอย่าง", salutation="นมัสการ", closing="ขอนมัสการด้วยความเคารพ")
+    """คำขึ้นต้นนอกตารางของเครื่องมือ (เช่น พระบรมวงศานุวงศ์) เตือนว่าตรวจคู่ไม่ได้ ไม่ใช่ error"""
+    d = mk("external_letter", to="พระเจ้าวรวงศ์เธอ พระองค์เจ้าตัวอย่าง",
+           salutation="ขอประทานกราบทูล", closing="ควรมิควรแล้วแต่จะโปรด")
     got = codes(fill(d))
     assert got["SALUTATION_PAIR"].level == "warning"
     assert "SALUTATION_RANK" not in got
     assert not [f for f in check_document(fill(d)) if f.level == "error"]
+
+
+def test_monk_salutation_pair_is_accepted():
+    """พระภิกษุ (ภาคผนวก ๒ ข้อ ๒.๓–๒.๕): 'นมัสการ' คู่กับคำลงท้ายสามแบบ และไม่เตือนเรื่องฐานะผู้รับ"""
+    d = fill(mk("external_letter", to="พระครูตัวอย่าง", salutation="นมัสการ",
+                closing="ขอนมัสการด้วยความเคารพ"))
+    got = codes(d)
+    assert "SALUTATION_PAIR" not in got
+    assert "SALUTATION_RANK" not in got
+    assert codes(mk("external_letter", to="พระครูตัวอย่าง", salutation="นมัสการ",
+                    closing="ขอแสดงความนับถือ"))["SALUTATION_PAIR"].level == "error"
 
 
 def test_info_levels_for_memo_proposal_and_stamp_conclusion():
