@@ -210,6 +210,7 @@ python "&lt;โฟลเดอร์ skill&gt;/scripts/thaigov.py" example memo 
 python "&lt;โฟลเดอร์ skill&gt;/scripts/thaigov.py" render memo.json memo.docx
 <span class="c"># ตรวจไฟล์</span>
 python "&lt;โฟลเดอร์ skill&gt;/scripts/thaigov.py" check memo.docx</pre><button class="copy" type="button">คัดลอก</button></div>
+    <p><code class="i">check</code> ดูทั้งหน้ากระดาษและถ้อยคำ: ระยะขอบ ขนาดกระดาษ ฟอนต์และขนาดอักษร เลขอารบิกที่ควรเป็นเลขไทย ช่องที่ยังไม่ได้กรอก โครงเนื้อความ (เหตุที่มีหนังสือ จุดประสงค์ สรุป) คำภาษาพูดและคำที่ไม่ควรใช้ เช่น <code class="i">ฯพณฯ</code> ตามมติคณะรัฐมนตรี หรือ “อาทิเช่น” ที่ซ้ำความหมาย และคู่คำขึ้นต้น–คำลงท้ายที่ไม่ตรงกับฐานะผู้รับ แยกผลเป็นข้อผิดพลาด คำเตือน และข้อสังเกต โดยไม่แก้ไฟล์</p>
     <p>ต้องมี Python 3.10 ขึ้นไป กับ <code class="i">pip install python-docx lxml pydantic</code> ติดตั้งผ่าน Claude Code plugin ได้พร้อม <code class="i">thai-docx</code> หรือใช้ <code class="i">thai-official-letters.zip</code> จาก Releases</p>
     <p class="note">ไม่แจกตราครุฑและตราหน่วยงาน ไฟล์ที่สร้างมีกรอบแทนตรา ต้องใส่ตราเอง ผู้ใช้ต้องออกเลขหนังสือและลงนามเอง ตรวจผลที่แสดงจริงใน Word for Mac (14 พ.ย. 2569) กับเอกสารตัวอย่าง 4 ชนิด (หนังสือภายนอก บันทึกข้อความ หนังสือประทับตรา คำสั่ง) โดยให้ Word แปลงเป็น PDF แล้วดูทีละหน้า อีก 7 ชนิดมีแต่เทสอัตโนมัติ ยังไม่ได้ตรวจด้วยตา บน Windows ผู้ใช้หนึ่งรายติดตั้งกับ Claude Code แล้วใช้ทำหนังสือราชการได้โดยไม่พบปัญหา (27 พ.ย. 2569) แต่ยังไม่ได้ตรวจหน้ากระดาษทีละชนิด ส่วน LibreOffice ยังไม่ได้ทดสอบ</p>
   </section>
